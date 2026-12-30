@@ -61,4 +61,8 @@ It is a HID device that takes JPEGs of 480 by 480 in reports of 1024 bytes:
 
 It shows a picture every 33.6 ms and stalls for 100 ms when too many come too soon, so Vitreous sends at most one every 33.65 ms, and in games a third as many of the monitor's.
 
+## Licence
+
+[MIT](LICENSE). Dock UI, which the window is built with, has its own stricter licence.
+
 Vitreous has nothing to do with Corsair or Anthropic.

@@ -63,6 +63,8 @@ It shows a picture every 33.6 ms and stalls for 100 ms when too many come too so
 
 ## Licence
 
-[MIT](LICENSE). Dock UI, which the window is built with, has its own stricter licence.
+[PolyForm Strict 1.0.0](https://polyformproject.org/licenses/strict/1.0.0) (full terms in [LICENSE](LICENSE)): you may read and use it for noncommercial purposes, but not change it, build on it or redistribute it. Dock UI, which the window is built with, has the same licence.
+
+Commit `d43ee20` was released under the MIT License and stays available under it.
 
 Vitreous has nothing to do with Corsair or Anthropic.

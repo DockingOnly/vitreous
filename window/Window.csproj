@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Vitreous</RootNamespace>
+    <AssemblyName>Vitreous Window</AssemblyName>
+    <ApplicationIcon>..\eye.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <DockUi Condition="'$(DockUi)' == ''">$(MSBuildThisFileDirectory)..\..\dock-ui</DockUi>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(DockUi)\wpf\Dock.Wpf\Dock.Wpf.csproj" />
+    <Resource Include="..\eye.ico" Link="eye.ico" />
+  </ItemGroup>
+</Project>

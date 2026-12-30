@@ -1,0 +1,73 @@
+<Window x:Class="Vitreous.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dock="clr-namespace:DockUi;assembly=Dock.Wpf"
+        Title="Vitreous" Icon="/eye.ico" Width="520" Height="690" ResizeMode="CanMinimize" WindowStyle="None"
+        WindowStartupLocation="CenterScreen" Background="#0A0C10" UseLayoutRounding="True"
+        AllowDrop="True" DragEnter="OnDrag" DragOver="OnDrag" DragLeave="OnDragLeave" Drop="OnDrop">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="56" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+
+  <Grid dock:Glass.Backdrop="{Binding ElementName=Behind}">
+    <!-- What is on the pump lights the whole window. -->
+    <Grid x:Name="Behind" ClipToBounds="True" Background="#0A0C10" IsHitTestVisible="False">
+      <Image x:Name="Light" Stretch="UniformToFill" Opacity="0.60" RenderOptions.BitmapScalingMode="Linear" RenderTransformOrigin="0.5,0.5">
+        <Image.RenderTransform><ScaleTransform ScaleX="1.75" ScaleY="1.75"/></Image.RenderTransform>
+        <Image.Effect><BlurEffect Radius="70" RenderingBias="Performance"/></Image.Effect>
+      </Image>
+      <Rectangle>
+        <Rectangle.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Offset="0" Color="#990A0C10"/>
+            <GradientStop Offset="0.4" Color="#330A0C10"/>
+            <GradientStop Offset="1" Color="#B30A0C10"/>
+          </LinearGradientBrush>
+        </Rectangle.Fill>
+      </Rectangle>
+    </Grid>
+
+    <TextBlock Text="VITREOUS" Style="{StaticResource Dock.AccentCaption}" Margin="30,26,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,20,0">
+      <Button Style="{StaticResource Round}" Content="&#xE921;" AutomationProperties.Name="Minimize" Click="OnMinimize" Margin="0,0,8,0"/>
+      <Button Style="{StaticResource Round}" Content="&#xE8BB;" AutomationProperties.Name="Close" Click="OnClose"/>
+    </StackPanel>
+
+    <!-- The pump. -->
+    <Grid Width="324" Height="324" VerticalAlignment="Top" Margin="0,70,0,0" IsHitTestVisible="False">
+      <Ellipse Margin="6,16,6,-10" Fill="#73000000"><Ellipse.Effect><BlurEffect Radius="34"/></Ellipse.Effect></Ellipse>
+      <Ellipse Fill="#E60B0D12" Stroke="{StaticResource Dock.GlassRim}" StrokeThickness="1.5"/>
+      <Ellipse Margin="11">
+        <Ellipse.Fill><ImageBrush x:Name="Pump" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/></Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Margin="10" Stroke="{StaticResource Dock.GlassInnerRim}" StrokeThickness="1"/>
+      <Ellipse x:Name="DropRing" Margin="3" Stroke="{DynamicResource Dock.Accent}" StrokeThickness="4" Opacity="0"/>
+    </Grid>
+
+    <StackPanel VerticalAlignment="Top" Margin="30,416,30,0">
+      <TextBlock x:Name="Caption" Style="{StaticResource Dock.AccentCaption}" Text="STARTING" HorizontalAlignment="Center"/>
+      <Viewbox Height="38" Margin="0,4,0,0" StretchDirection="DownOnly">
+        <TextBlock x:Name="Showing" Style="{StaticResource Dock.Display}"/>
+      </Viewbox>
+      <TextBlock x:Name="Hint" Style="{StaticResource Dock.Body}" FontSize="14" Foreground="{StaticResource Dock.TextDim}" Margin="0,4,0,0"
+                 HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <ContentControl Style="{StaticResource Dock.Card}" Padding="8" Height="104" VerticalAlignment="Bottom" Margin="24,0,24,28">
+      <Grid>
+        <Border x:Name="Thumb" Width="91" HorizontalAlignment="Left" CornerRadius="18" Background="#24FFFFFF" Opacity="0"
+                BorderThickness="1" BorderBrush="{StaticResource Dock.GlassRim}">
+          <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+          <Border CornerRadius="17" Background="{DynamicResource Dock.Accent}" Opacity="0.22"/>
+        </Border>
+        <UniformGrid x:Name="Choices" Rows="1">
+          <Button x:Name="auto" Style="{StaticResource Choice}" Tag="&#xE945;" Content="Automatic" Click="OnChoose"/>
+          <Button x:Name="eye" Style="{StaticResource Choice}" Tag="&#xE7B3;" Content="HAL eye" Click="OnChoose"/>
+          <Button x:Name="monitor" Style="{StaticResource Choice}" Tag="&#xE9D9;" Content="Monitor" Click="OnChoose"/>
+          <Button x:Name="trailers" Style="{StaticResource Choice}" Tag="&#xE8B2;" Content="Trailers" Click="OnChoose"/>
+          <Button x:Name="file" Style="{StaticResource Choice}" Tag="&#xE714;" Content="My video" Click="OnAsk"/>
+        </UniformGrid>
+      </Grid>
+    </ContentControl>
+  </Grid>
+</Window>

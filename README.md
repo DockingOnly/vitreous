@@ -33,7 +33,7 @@ cargo build --release
 dotnet publish window -c Release -o out
 ```
 
-If Dock UI is somewhere else, add `-p:DockUi=<the full path of its folder>` to the second one. The trailers' folder is `MOVIES` in `src/main.rs`.
+If Dock UI is somewhere else, add `-p:DockUi=<the full path of its folder>` to the second one.
 
 Put `target\release\vitreous.exe` and `out\Vitreous Window.exe` in one folder, then make the first choice and start the player:
 
@@ -44,6 +44,8 @@ Put `target\release\vitreous.exe` and `out\Vitreous Window.exe` in one folder, t
 ```powershell
 .\vitreous.exe
 ```
+
+For trailers, and for Automatic, which plays them, put a file `movies.txt` next to them with one line in it: the film library's folder, without quotes, saved as plain UTF-8 (Notepad's default). Without it no new pictures come while trailers are due.
 
 To have it at every sign-in, let Task Scheduler start `vitreous.exe` when you log on, with "Stop the task if it runs longer than" turned off. While something is wrong, `vitreous.log` next to it says what.
 
@@ -59,7 +61,7 @@ It is a HID device that takes JPEGs of 480 by 480 in reports of 1024 bytes:
 | 6–7 | how many bytes of the JPEG follow, little-endian |
 | 8– | those bytes |
 
-It shows a picture every 33.6 ms and stalls for 100 ms when too many come too soon, so Vitreous sends at most one every 33.65 ms, and in games a third as many of the monitor's.
+It shows a picture every 33.6 ms and stalls for 100 ms when too many come too soon, so Vitreous sends at most one every 33.65 ms.
 
 ## Licence
 

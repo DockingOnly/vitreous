@@ -6,7 +6,8 @@
 //! vitreous <file or URL>   anything ffmpeg can play, looped
 //!
 //! The window and the icon by the clock have the same choices. The choice is kept in screen.txt next
-//! to the exe, and the player follows it at once. While something is wrong, vitreous.log next to it says what.
+//! to the exe, and the player follows it at once. The trailers come from the film library whose folder is in
+//! movies.txt, also next to it. While something is wrong, vitreous.log next to it says what.
 
 mod eye;
 mod lanes;
@@ -34,14 +35,10 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPORT: usize = 1024;
 const HEADER: usize = 8;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const MOVIES: &str = r"F:\Media\Movies";
 const LOOK: Duration = Duration::from_millis(500);
 /// From one picture to the next. The cap shows one every 33.60 ms, whatever its size, and keeps the few that
 /// come too soon; when those are too many it takes nothing for 100 ms. At a hair slower they never pile up.
 const PACE: Duration = Duration::from_micros(33_650);
-/// In a game the monitor makes a third as many: each one interrupts the GPU the game draws with. Meniscus
-/// waits when its pictures are not taken, so it draws no more than that.
-const GAME_PACE: Duration = Duration::from_micros(3 * 33_650);
 
 #[derive(Clone, PartialEq)]
 enum Scene {
@@ -95,7 +92,7 @@ impl Source {
                 ("monitor", "System monitor".into(), meniscus)
             }
             Scene::Trailers(_) => {
-                let (film, file) = trailer()?;
+                let (film, file) = trailer(&exe.with_file_name("movies.txt"))?;
                 // Many have black bars above and below, which the closer cut leaves out.
                 ("trailers", film, ffmpeg(&["-threads", "1", "-re", "-i"], &file, "crop=ih*3/4:ih*3/4,scale=480:480"))
             }
@@ -133,9 +130,11 @@ fn ffmpeg(before: &[&str], input: &Path, fit: &str) -> Command {
 }
 
 /// Any film and its trailer, by chance.
-fn trailer() -> Result<(String, PathBuf)> {
+fn trailer(library: &Path) -> Result<(String, PathBuf)> {
+    let movies = fs::read_to_string(library).map_err(|e| format!("{}: {e}", library.display()))?;
+    let movies = movies.trim();
     let mut all = Vec::new();
-    for film in fs::read_dir(MOVIES)? {
+    for film in fs::read_dir(movies).map_err(|e| format!("{movies}: {e}"))? {
         let film = film?;
         let trailers = film.path().join("trailers");
         if trailers.is_dir() {
@@ -146,7 +145,7 @@ fn trailer() -> Result<(String, PathBuf)> {
     }
     all.retain(|(_, file)| file.extension().is_some_and(|e| e == "mkv" || e == "mp4"));
     let chance = RandomState::new().hash_one(all.len()) as usize;
-    all.get(chance % all.len().max(1)).cloned().ok_or_else(|| format!("no trailers in {MOVIES}").into())
+    all.get(chance % all.len().max(1)).cloned().ok_or_else(|| format!("no trailers in {movies}").into())
 }
 
 /// Cuts a stream of JPEGs into single ones: each ends with FF D9, which never comes up inside one.
@@ -183,7 +182,6 @@ fn play(exe: &Path, choice: &Path, log: &File, window: &SyncSender<Vec<u8>>) -> 
     let mut empty = true; // nothing has come from `shown` yet
     let mut looked = Instant::now();
     let mut due = Instant::now(); // the next picture
-    let mut pace = PACE;
     loop {
         if looked.elapsed() > LOOK {
             looked = Instant::now();
@@ -195,7 +193,6 @@ fn play(exe: &Path, choice: &Path, log: &File, window: &SyncSender<Vec<u8>>) -> 
                 scene = now.clone();
             }
             seen = now;
-            pace = if scene == Scene::Monitor && pc::full_screen() { GAME_PACE } else { PACE };
         }
         let next = match coming.as_ref().map(|source| source.frames.try_recv()) {
             None | Some(Err(TryRecvError::Empty)) => shown.frames.recv_timeout(Duration::from_millis(100)),
@@ -208,7 +205,7 @@ fn play(exe: &Path, choice: &Path, log: &File, window: &SyncSender<Vec<u8>>) -> 
         match next {
             Ok(jpeg) => {
                 thread::sleep(due.saturating_duration_since(Instant::now()));
-                due = (due + pace).max(Instant::now());
+                due = (due + PACE).max(Instant::now());
                 show(&cap, &jpeg)?;
                 empty = false;
                 // Left out while no window looks, or when it can't keep up.

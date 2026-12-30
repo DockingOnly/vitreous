@@ -11,8 +11,8 @@
 use crate::{
     lanes::{LANES, Lanes},
     pc::{self, Claude},
+    picture::{Jpeg, Pixel as Shown, SIZE, put},
 };
-use jpeg_encoder::{ColorType, Encoder, SamplingFactor};
 use std::{
     array::from_fn,
     f32::consts::TAU,
@@ -20,9 +20,8 @@ use std::{
     sync::mpsc::SyncSender,
 };
 
-const SIZE: usize = 480;
 const FPS: u32 = 30;
-const STEP: f32 = 1.0 / FPS as f32;
+pub const STEP: f32 = 1.0 / FPS as f32;
 const SPOKE: usize = 1024; // steps from the eye's middle outward
 const REACH: f32 = 1.05; // how far that is; the screen's edge is 1
 const GLASS: f32 = 0.848; // where the glass meets the rim
@@ -121,11 +120,11 @@ fn faces(claude: Claude) -> &'static [Face] {
     }
 }
 
-fn bell(x: f32, middle: f32, width: f32) -> f32 {
+pub fn bell(x: f32, middle: f32, width: f32) -> f32 {
     (-((x - middle) / width).powi(2)).exp()
 }
 
-fn smooth(from: f32, to: f32, x: f32) -> f32 {
+pub fn smooth(from: f32, to: f32, x: f32) -> f32 {
     let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -240,7 +239,7 @@ impl Pixels {
             let pixels: [Pixel; LANES] = from_fn(|lane| Pixel::at(i * LANES + lane));
             let lanes = |of: fn(&Pixel) -> f32| Lanes(from_fn(|lane| of(&pixels[lane])));
             Pixels {
-                to: i * LANES * 3,
+                to: i * LANES,
                 at: [lanes(|p| p.at[0]), lanes(|p| p.at[1])],
                 glass: lanes(|p| p.glass),
                 ring: lanes(|p| p.ring),
@@ -483,7 +482,7 @@ impl Eye {
         from_fn(light)
     }
 
-    fn draw(&self, pixels: &[Pixels], tones: &[f32; 1024], picture: &mut [u8]) {
+    fn draw(&self, pixels: &[Pixels], tones: &[f32; 1024], picture: &mut [Shown]) {
         let m = &self.mood;
         // It is never quite still.
         let drift = [self.sway(0.31, 0.0) + self.sway(0.83, 1.7), self.sway(0.23, 0.6) + self.sway(0.71, 0.0)];
@@ -551,32 +550,21 @@ impl Eye {
                 let comet = Lanes(from_fn(|i| if side.0[i] < 0.0 { tail.0[i] } else { tip.0[i] }));
                 own += p.rim * (rim + 1.1 * m.sweep * comet);
             }
-            let to = &mut picture[p.to..p.to + LANES * 3];
-            for c in 0..3 {
+            let value = |c: usize| {
                 let light = p.still[c] + lens[c] + own * color[c];
                 let tone = ((light * (1.0 / 6.0)).sqrt() * 1023.0).0.map(|root| tones[(root as usize).min(1023)]);
-                let value = Lanes(tone) + p.grain + 0.5;
-                for i in 0..LANES {
-                    to[i * 3 + c] = value.0[i] as u8;
-                }
-            }
+                (Lanes(tone) + p.grain).between(0.0, 255.0)
+            };
+            put(&mut picture[p.to..], from_fn(value));
         }
     }
-}
-
-fn jpeg(picture: &[u8]) -> Vec<u8> {
-    let mut jpeg = Vec::with_capacity(40_000);
-    let mut encoder = Encoder::new(&mut jpeg, 90);
-    encoder.set_sampling_factor(SamplingFactor::R_4_2_0);
-    encoder.encode(picture, SIZE as u16, SIZE as u16, ColorType::Rgb).expect("the picture has the size it says");
-    jpeg
 }
 
 /// Draws the eye until nobody looks, as fast as the player takes the pictures.
 pub fn run(frames: SyncSender<Vec<u8>>) {
     let pixels = Pixels::all();
-    let tones = tones();
-    let mut picture = vec![0; SIZE * SIZE * 3];
+    let (tones, jpeg) = (tones(), Jpeg::new());
+    let mut picture = vec![[0; 4]; SIZE * SIZE];
     let mut eye = Eye::closed(RandomState::new().hash_one(0) as u32);
     let mut claude = Claude::Quiet;
     for frame in 0u32.. {
@@ -585,7 +573,7 @@ pub fn run(frames: SyncSender<Vec<u8>>) {
         }
         eye.step(claude);
         eye.draw(&pixels, &tones, &mut picture);
-        if frames.send(jpeg(&picture)).is_err() {
+        if frames.send(jpeg.code(&picture)).is_err() {
             return;
         }
     }
@@ -596,12 +584,12 @@ mod tests {
     use super::*;
     use std::time::Instant;
 
-    /// Films the eye through everything Claude does, 15 seconds each, to look at: eye.mjpeg in EYE_FILM's folder.
+    /// Films the eye through everything Claude does, 15 seconds each, to look at: eye.mjpeg in FILM's folder.
     #[test]
     fn film() {
         let pixels = Pixels::all();
-        let (tones, mut picture, mut eye) = (tones(), vec![0; SIZE * SIZE * 3], Eye::closed(20_011));
-        let mut film = Vec::new();
+        let (tones, mut picture, mut eye) = (tones(), vec![[0; 4]; SIZE * SIZE], Eye::closed(20_011));
+        let (mut film, jpeg) = (Vec::new(), Jpeg::new());
         let (mut drawing, mut coding) = (std::time::Duration::ZERO, std::time::Duration::ZERO);
         for claude in [Claude::Quiet, Claude::Working, Claude::Done, Claude::NeedsYou] {
             for _ in 0..15 * FPS {
@@ -610,15 +598,15 @@ mod tests {
                 eye.draw(&pixels, &tones, &mut picture);
                 drawing += start.elapsed();
                 let start = Instant::now();
-                film.extend(jpeg(&picture));
+                film.extend(jpeg.code(&picture));
                 coding += start.elapsed();
             }
         }
         println!("a frame takes {:?} to draw and {:?} to code, {} KB", drawing / (60 * FPS), coding / (60 * FPS), film.len() / (60 * FPS as usize) / 1024);
-        std::fs::write(std::path::Path::new(&std::env::var("EYE_FILM").unwrap()).join("eye.mjpeg"), film).unwrap();
+        std::fs::write(std::path::Path::new(&std::env::var("FILM").unwrap()).join("eye.mjpeg"), film).unwrap();
     }
 
-    /// Draws the program's icon, wide open, and once more with less in it for small sizes: raw RGB in EYE_FILM's folder.
+    /// Draws the program's icon, wide open, and once more with less in it for small sizes: raw RGBX in FILM's folder.
     #[test]
     fn icon() {
         let pixels = Pixels::all();
@@ -627,9 +615,9 @@ mod tests {
             eye.mood.glow = glow;
             eye.wide.at = wide;
             (eye.top.at, eye.bottom.at) = (0.0, 0.0);
-            let mut picture = vec![0; SIZE * SIZE * 3];
+            let mut picture = vec![[0; 4]; SIZE * SIZE];
             eye.draw(&pixels, &tones(), &mut picture);
-            std::fs::write(std::path::Path::new(&std::env::var("EYE_FILM").unwrap()).join(name), picture).unwrap();
+            std::fs::write(std::path::Path::new(&std::env::var("FILM").unwrap()).join(name), picture.concat()).unwrap();
         }
     }
 }

@@ -10,7 +10,7 @@ It is a small player in Rust, a window in WPF and an icon by the clock. There ar
 |---|---|
 | Automatic | The monitor while a game or anything else fills the screen; otherwise the eye while Claude Code works, waits for an answer or has just finished; otherwise trailers when nobody has touched the PC for ten minutes; otherwise the monitor |
 | HAL eye | An eye that shows what Claude Code is doing: red while it works, amber when it needs an answer |
-| Monitor | Gauges from Meniscus, a separate program that is not public. Without its `meniscus.exe` next to `vitreous.exe` no new pictures come, so use the eye, trailers or a video rather than Automatic |
+| Monitor | How busy, hot and hungry the CPU and the GPU are, in a glass with a liquid in it. The readings come from the service of Meniscus, a separate program that is not public. Without it no new pictures come, so use the eye, trailers or a video rather than Automatic |
 | Trailers | One trailer after another from a film library with a `trailers` folder in each film's folder (`.mkv` or `.mp4`) |
 | My video | Any video or GIF, looped |
 

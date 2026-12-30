@@ -2,7 +2,7 @@
 
 use std::{
     array::from_fn,
-    ops::{Add, AddAssign, Mul, Sub},
+    ops::{Add, AddAssign, Div, Mul, Sub},
 };
 
 pub const LANES: usize = 8;
@@ -36,7 +36,7 @@ macro_rules! steps {
         }
     )*};
 }
-steps!(Add add +, Sub sub -, Mul mul *);
+steps!(Add add +, Sub sub -, Mul mul *, Div div /);
 
 impl AddAssign for Lanes {
     #[inline(always)]
@@ -81,6 +81,21 @@ impl Lanes {
     #[inline(always)]
     pub fn any(self, is: impl Fn(f32) -> bool) -> bool {
         self.0.iter().fold(false, |any, &x| any | is(x))
+    }
+
+    /// The sine of so many turns, to a thousandth.
+    #[inline(always)]
+    pub fn turned(self) -> Lanes {
+        let x = self - (self + 0.5).map(f32::floor);
+        let y = x * (8.0 - 16.0 * x.map(f32::abs));
+        y * (0.775 + 0.225 * y.map(f32::abs))
+    }
+
+    /// e to the power of minus this, which is not below 0. To a hundredth of what it is while that is seen.
+    #[inline(always)]
+    pub fn fade(self) -> Lanes {
+        let y = self * (1.0 / 16.0);
+        1.0 / (1.0 + y + 0.5 * y * y).power(16)
     }
 
     /// Whole powers.

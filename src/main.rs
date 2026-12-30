@@ -10,8 +10,12 @@
 //! movies.txt, also next to it. While something is wrong, vitreous.log next to it says what.
 
 mod eye;
+mod gauge;
 mod lanes;
+mod letters;
+mod meniscus;
 mod pc;
+mod picture;
 mod tray;
 mod window;
 
@@ -44,7 +48,7 @@ const PACE: Duration = Duration::from_micros(33_650);
 enum Scene {
     /// HAL's eye, which shows what Claude is doing.
     Eye,
-    /// Meniscus's round page.
+    /// What Meniscus reads about the CPU and the GPU.
     Monitor,
     /// One film's trailer after another. Chosen again, at another time, it goes on to the next.
     Trailers(SystemTime),
@@ -87,9 +91,9 @@ impl Source {
                 return Ok(Source { name: "eye", title: "HAL eye".into(), frames, program: None });
             }
             Scene::Monitor => {
-                let mut meniscus = Command::new(exe.with_file_name("meniscus.exe"));
-                meniscus.arg("--pump");
-                ("monitor", "System monitor".into(), meniscus)
+                let meniscus = meniscus::Meniscus::open().map_err(|e| format!("Meniscus's readings: {e}"))?;
+                thread::spawn(|| gauge::run(meniscus, send));
+                return Ok(Source { name: "monitor", title: "System monitor".into(), frames, program: None });
             }
             Scene::Trailers(_) => {
                 let (film, file) = trailer(&exe.with_file_name("movies.txt"))?;
